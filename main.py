@@ -1,26 +1,57 @@
 import pygame
-import constants
-from logger import log_state
-
-pygame.init()
-
-screen = pygame.display.set_mode((constants.SCREEN_WIDTH, constants.SCREEN_HEIGHT))
+import sys
+from constants import *
+from circleshape import *
+from player import *
+from asteroid import Asteroid
+from asteroidfield import AsteroidField
+from logger import *
+from shot import *
 
 def main():
-    x = 0
+    pygame.init()
+    clock = pygame.time.Clock()
+    dt = 0
+    
+    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 
-    while x == 0:
+    updatable = pygame.sprite.Group()
+    drawable = pygame.sprite.Group()
+    asteroids = pygame.sprite.Group()
+    shots = pygame.sprite.Group()
+    Player.containers = (updatable, drawable)
+    Asteroid.containers = (asteroids, updatable, drawable)
+    AsteroidField.containers = (updatable)
+    Shot.containers = (shots, updatable, drawable)
+    
+    player = Player(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, PLAYER_RADIUS)
+    AsteroidField()
+    
+    while True:
         log_state()
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return
-        screen.fill("black")
 
-    print(f"Starting Asteroids with pygame version: {pygame.version.ver}")
-    print(f"Screen width: {constants.SCREEN_WIDTH}")
-    print(f"Screen height: {constants.SCREEN_HEIGHT}")
+        dt = clock.tick(60) / 1000
+        screen.fill("black")  
+        updatable.update(dt)
 
-    display.flip()
+        for asteroid_obj in asteroids:
+            if asteroid_obj.collides_with(player):
+                log_event("player_hit")
+                print("Game over!")
+                sys.exit()
+            for shot_obj in shots:
+                if shot_obj.collides_with(asteroid_obj):
+                    log_event("asteroid_shot")
+                    asteroid_obj.split()
+                    shot_obj.kill()
+
+        for obj in drawable:
+            obj.draw(screen)
+
+        pygame.display.flip()
 
 if __name__ == "__main__":
     main()
